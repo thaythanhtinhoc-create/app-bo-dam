@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Bộ Đàm VN - Liên Lạc Thời Gian Thực</title>
+  <title>Bộ Đàm - Liên Lạc Thời Gian Thực</title>
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="apple-touch-icon" href="icon-512.png" />
@@ -397,8 +397,10 @@
           </div>
         </div>
       </button>
+      <div style="text-align: center; font-size: 11px; color: #64748b; margin-top: 14px; letter-spacing: 0.5px; user-select: none;">
+        Tác giả: <strong style="color: #94a3b8;">Lê Thành</strong>
+      </div>
     </main>
-
     <!-- Thông báo nổi (Toast) -->
     <div id="toastBox" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[380px] flex flex-col gap-2 items-center"></div>
   </div>
@@ -1766,7 +1768,7 @@
           : 'KÊNH RẢNH - SẴN SÀNG ĐÀM THOẠI';
 
         el.btnPtt.className = 'ptt-btn w-full h-full max-h-[260px] rounded-[28px] flex flex-col items-center justify-center gap-2.5 relative overflow-hidden cursor-pointer';
-        el.pttMainLabel.textContent = 'GIỮ ĐỂ NÓI (PTT)';
+        el.pttMainLabel.textContent = 'GIỮ ĐỂ NÓI';
         el.pttSubLabel.textContent = 'Nhấn giữ hoặc bấm Rảnh Tay ở trên';
       }
     }
