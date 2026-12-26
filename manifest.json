@@ -1,0 +1,19 @@
+{
+  "name": "Bộ Đàm VN",
+  "short_name": "Bộ Đàm VN",
+  "description": "Ứng dụng bộ đàm đàm thoại thời gian thực Push-to-Talk",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bộ Đàm VN - Liên Lạc Thời Gian Thực</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="apple-touch-icon" href="icon-512.png" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0d10;
+      color: #e5e7eb;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Thân máy bộ đàm cầm tay */
+    .radio-body {
+      background: linear-gradient(145deg, #272b33 0%, #181b20 55%, #111317 100%);
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.7);
+      border: 1px solid #323842;
+    }
+
+    /* Vân chống trượt hai cạnh */
+    .grip-texture {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.04) 0px,
+        rgba(255, 255, 255, 0.04) 2px,
+        rgba(0, 0, 0, 0.35) 2px,
+        rgba(0, 0, 0, 0.35) 5px
+      );
+    }
+
+    /* Lưới loa trang trí */
+    .speaker-grille {
+      background-image: radial-gradient(#090b0e 42%, transparent 45%);
+      background-size: 6px 6px;
+      background-color: #1c2026;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Màn hình LCD */
+    .lcd-screen {
+      font-family: 'JetBrains Mono', monospace;
+      transition: background 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lcd-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.08) 50%
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+
+    .lcd-off {
+      background: linear-gradient(180deg, #1b201e 0%, #141816 100%);
+      color: #2f3834;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.9);
+    }
+
+    .lcd-emerald {
+      background: linear-gradient(180deg, #0d2b22 0%, #071e17 100%);
+      color: #34f5a8;
+      box-shadow:
+        inset 0 4px 14px rgba(0, 0, 0, 0.8),
+        0 0 18px rgba(16, 185, 129, 0.18);
+    }
+
+    .lcd-amber {
+      background: linear-gradient(180deg, #2e1f09 0%, #1c1204 100%);
+      color: #fbbf24;
+      box-shadow:
+        inset 0 4px 14px rgba(0, 0, 0, 0.8),
+        0 0 18px rgba(245, 158, 11, 0.18);
+    }
+
+    @keyframes lcdFlash {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.85); }
+    }
+    .lcd-flashing {
+      animation: lcdFlash 0.28s ease-in-out 6;
+    }
+
+    /* Đèn LED trạng thái */
+    .led-dot {
+      transition: all 0.15s ease;
+    }
+    .led-off {
+      background: #4b5563;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+    .led-standby {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b, inset 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+    .led-tx {
+      background: #ef4444;
+      box-shadow: 0 0 14px #ef4444, 0 0 4px #fca5a5, inset 0 1px 2px rgba(255, 255, 255, 0.7);
+    }
+    .led-rx {
+      background: #10b981;
+      box-shadow: 0 0 14px #10b981, 0 0 4px #6ee7b7, inset 0 1px 2px rgba(255, 255, 255, 0.7);
+    }
+
+    /* Nút cao su nổi 3D */
+    .tactile-btn {
+      background: linear-gradient(180deg, #323741 0%, #23272f 100%);
+      border: 1px solid #3f4654;
+      box-shadow:
+        0 4px 0 #121419,
+        0 6px 10px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+    .tactile-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 #121419,
+        0 2px 4px rgba(0, 0, 0, 0.6),
+        inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+    .tactile-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Nút PTT khổng lồ */
+    .ptt-btn {
+      background: radial-gradient(circle at 50% 30%, #3a404c 0%, #242830 65%, #1b1e25 100%);
+      border: 3px solid #454d5c;
+      box-shadow:
+        0 10px 0 #101216,
+        0 14px 24px rgba(0, 0, 0, 0.7),
+        inset 0 2px 3px rgba(255, 255, 255, 0.14);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, border-color 0.15s ease, background 0.15s ease;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .ptt-btn.ptt-active {
+      transform: translateY(7px);
+      background: radial-gradient(circle at 50% 30%, #dc2626 0%, #991b1b 70%, #7f1d1d 100%);
+      border-color: #f87171;
+      box-shadow:
+        0 3px 0 #450a0a,
+        0 0 28px rgba(239, 68, 68, 0.55),
+        inset 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .ptt-btn.ptt-busy {
+      background: radial-gradient(circle at 50% 30%, #065f46 0%, #064e3b 70%, #022c22 100%);
+      border-color: #34d399;
+      box-shadow:
+        0 8px 0 #022c22,
+        0 0 20px rgba(16, 185, 129, 0.35);
+    }
+
+    .ptt-btn.ptt-disabled {
+      opacity: 0.5;
+      filter: grayscale(0.4);
+    }
+
+    /* Nút Thoại Rảnh Tay (Khóa Mic) */
+    @keyframes handsfreePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), 0 4px 0 #450a0a; }
+      50% { box-shadow: 0 0 18px 4px rgba(239, 68, 68, 0.8), 0 4px 0 #450a0a; }
+    }
+    .handsfree-active {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important;
+      border-color: #f87171 !important;
+      color: #ffffff !important;
+      animation: handsfreePulse 1.3s infinite;
+    }
+
+    .vu-bar {
+      transition: height 0.06s ease-out;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #3f4654;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-[100dvh] w-full p-0 sm:p-4 bg-[#0b0d10]">
+
+  <!-- Khung máy Bộ Đàm -->
+  <div id="radioApp" class="radio-body relative w-full h-[100dvh] sm:h-[92dvh] sm:max-h-[840px] sm:max-w-[430px] sm:rounded-[36px] flex flex-col justify-between overflow-hidden">
+
+    <!-- Vân chống trượt hai cạnh -->
+    <div class="grip-texture hidden sm:block absolute left-0 top-24 bottom-24 w-2.5 opacity-80 pointer-events-none"></div>
+    <div class="grip-texture hidden sm:block absolute right-0 top-24 bottom-24 w-2.5 opacity-80 pointer-events-none"></div>
+
+    <!-- PHẦN 1: THANH TRẠNG THÁI TRÊN CÙNG + LOA LƯỚI -->
+    <header class="px-4 pt-3 pb-2 flex flex-col gap-2 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Đèn LED trạng thái -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 bg-[#12151a] px-3 py-1.5 rounded-full border border-slate-700/70 shadow-inner">
+            <span id="statusLed" class="led-dot led-off w-3 h-3 rounded-full inline-block"></span>
+            <span id="statusBadge" class="text-[11px] font-bold tracking-wider uppercase text-slate-400">ĐÃ TẮT</span>
+          </div>
+          <span class="text-xs font-extrabold tracking-widest text-slate-400 uppercase hidden sm:inline">BỘ ĐÀM VN</span>
+        </div>
+
+        <!-- Nút Cài đặt & Hướng dẫn -->
+        <div class="flex items-center gap-1.5">
+          <button id="btnSettings" title="Cài đặt bộ đàm" class="tactile-btn w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </button>
+          <button id="btnHelp" title="Hướng dẫn sử dụng" class="tactile-btn w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-sky-400">
+            <span class="text-sm font-extrabold">?</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lưới loa trang trí -->
+      <div class="speaker-grille h-4 w-full rounded-lg border border-slate-800/80"></div>
+    </header>
+
+    <!-- PHẦN 2: MÀN HÌNH LCD ĐÈN NỀN -->
+    <section class="px-4 shrink-0">
+      <div class="p-2 rounded-2xl bg-[#0e1014] border-2 border-[#353b46] shadow-inner">
+        <div id="lcdScreen" class="lcd-screen lcd-off rounded-xl p-3 flex flex-col justify-between min-h-[160px]">
+
+          <!-- Dòng trên: Tên kênh, trạng thái Firebase, số máy trực tuyến -->
+          <div class="flex items-center justify-between text-[11px] font-bold tracking-wide border-b border-current/20 pb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span id="lcdChannelTag" class="px-1.5 py-0.5 rounded bg-current/15 uppercase">CH 01</span>
+              <span id="lcdConnTag" class="opacity-80 text-[10px] uppercase">TẮT NGUỒN</span>
+            </div>
+            <button id="btnMembers" class="flex items-center gap-1 px-2 py-0.5 rounded bg-current/10 hover:bg-current/20 transition cursor-pointer" title="Xem máy đang trực tuyến">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+              </svg>
+              <span id="lcdMemberCount">0 MÁY</span>
+            </button>
+          </div>
+
+          <!-- Dòng giữa: Tần số lớn hoặc Mã kênh riêng -->
+          <div class="my-2 flex items-baseline justify-between gap-2">
+            <div class="flex items-baseline gap-1.5 truncate">
+              <span id="lcdFrequency" class="text-3xl sm:text-[34px] font-extrabold tracking-tight leading-none truncate">462.5625</span>
+              <span id="lcdFreqUnit" class="text-xs font-bold opacity-80 shrink-0">MHz</span>
+            </div>
+            <div id="lcdTestBadge" class="hidden shrink-0 text-[10px] font-extrabold px-1.5 py-0.5 rounded border border-current animate-pulse">
+              TEST MIC
+            </div>
+          </div>
+
+          <!-- Dòng dưới: Thông báo trạng thái, Định danh & Thanh VU Meter -->
+          <div class="flex items-end justify-between gap-2 pt-1.5 border-t border-current/20">
+            <div class="truncate flex-1">
+              <div id="lcdStatusLine" class="text-xs font-bold truncate">NHẤN BẬT MÁY ĐỂ LIÊN LẠC</div>
+              <div id="lcdCallsignLine" class="text-[10px] opacity-75 truncate mt-0.5">ĐỊNH DANH: ---</div>
+            </div>
+
+            <!-- Thanh VU Meter 10 vạch -->
+            <div id="vuMeter" class="flex items-end gap-[3px] h-7 px-1 py-0.5 bg-black/25 rounded shrink-0">
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+              <div class="vu-bar w-1.5 bg-current rounded-t-sm h-1 opacity-40"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 3: CỤM PHÍM CHỨC NĂNG DẠNG NÚT CAO SU NỔI -->
+    <section class="px-4 py-2.5 flex flex-col gap-2.5 shrink-0">
+
+      <!-- Hàng 1: 4 nút (BẬT/TẮT MÁY, - KÊNH, + KÊNH, MÃ RIÊNG) -->
+      <div class="grid grid-cols-4 gap-2">
+        <button id="btnPower" class="tactile-btn py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-200">
+          <svg id="iconPower" class="w-5 h-5 text-red-400 transition-colors" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"/>
+          </svg>
+          <span id="txtPower" class="text-[10px] font-extrabold tracking-wide uppercase">BẬT MÁY</span>
+        </button>
+
+        <button id="btnChPrev" class="tactile-btn py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-200">
+          <span class="text-lg font-extrabold leading-none">−</span>
+          <span class="text-[10px] font-bold text-slate-400">KÊNH</span>
+        </button>
+
+        <button id="btnChNext" class="tactile-btn py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-200">
+          <span class="text-lg font-extrabold leading-none">+</span>
+          <span class="text-[10px] font-bold text-slate-400">KÊNH</span>
+        </button>
+
+        <button id="btnPrivateCh" class="tactile-btn py-2.5 px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-200">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          <span class="text-[10px] font-bold text-amber-300/90">MÃ RIÊNG</span>
+        </button>
+      </div>
+
+      <!-- Hàng 2: 2 nút (GỌI BÁO HIỆU, TEST MIC) -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCallAlert" disabled class="tactile-btn py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-200">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span class="text-xs font-extrabold tracking-wide">GỌI BÁO HIỆU</span>
+        </button>
+
+        <button id="btnTestMic" class="tactile-btn py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-slate-200">
+          <span id="testMicDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span class="text-xs font-extrabold tracking-wide">TEST MIC</span>
+        </button>
+      </div>
+
+      <!-- Hàng 3: Nút Thoại Rảnh Tay (Khóa Mic) bấm 1 lần -->
+      <button id="btnHandsFree" disabled class="tactile-btn w-full py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 text-amber-300">
+        <svg id="iconHandsFree" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/>
+        </svg>
+        <span id="txtHandsFree" class="text-xs font-extrabold tracking-wide uppercase">RẢNH TAY (KHÓA MIC)</span>
+      </button>
+    </section>
+
+    <!-- PHẦN 4: NÚT GIỮ ĐỂ NÓI (PTT) KHỔNG LỒ -->
+    <main class="flex-1 px-5 pb-5 pt-1 flex flex-col items-center justify-center min-h-0">
+      <button
+        id="btnPtt"
+        class="ptt-btn ptt-disabled w-full h-full max-h-[260px] rounded-[28px] flex flex-col items-center justify-center gap-2.5 relative overflow-hidden cursor-pointer"
+        aria-label="Giữ để nói"
+      >
+        <div class="w-20 h-20 rounded-full bg-black/25 border border-white/10 flex items-center justify-center shadow-inner pointer-events-none">
+          <svg id="pttMicIcon" class="w-10 h-10 text-slate-300 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>
+        </div>
+
+        <div class="text-center px-3 pointer-events-none">
+          <div id="pttMainLabel" class="text-lg sm:text-xl font-extrabold tracking-wider text-slate-100 uppercase">
+            GIỮ ĐỂ NÓI (PTT)
+          </div>
+          <div id="pttSubLabel" class="text-xs font-medium text-slate-400 mt-0.5">
+            Bật máy để bắt đầu liên lạc
+          </div>
+        </div>
+      </button>
+    </main>
+
+    <!-- Thông báo nổi (Toast) -->
+    <div id="toastBox" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[380px] flex flex-col gap-2 items-center"></div>
+  </div>
+
+  <!-- ================= MODAL 1: CÀI ĐẶT ================= -->
+  <div id="modalSettings" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1b1f27] border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl flex flex-col gap-4 max-h-[90dvh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+        <h2 class="text-base font-extrabold text-white tracking-wide">CÀI ĐẶT BỘ ĐÀM</h2>
+        <button data-close="modalSettings" class="text-slate-400 hover:text-white p-1 text-lg font-bold">&times;</button>
+      </div>
+
+      <!-- Tên định danh -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5 uppercase">Tên định danh (Callsign)</label>
+        <input id="inputCallsign" type="text" maxlength="16" placeholder="Ví dụ: MÁY-01" class="w-full bg-[#11141a] border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400" />
+      </div>
+
+      <!-- Màu màn hình LCD -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5 uppercase">Màu màn hình LCD</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="themeEmerald" class="py-2 rounded-xl border text-xs font-bold transition">Xanh Lục Bảo</button>
+          <button id="themeAmber" class="py-2 rounded-xl border text-xs font-bold transition">Hổ Phách Cổ Điển</button>
+        </div>
+      </div>
+
+      <!-- Âm lượng loa -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-bold text-slate-300 uppercase">Âm lượng loa thu</label>
+          <span id="txtVolumeVal" class="text-xs font-mono font-bold text-emerald-400">100%</span>
+        </div>
+        <input id="rangeVolume" type="range" min="10" max="200" step="10" value="100" class="w-full accent-emerald-500 cursor-pointer" />
+      </div>
+
+      <!-- Bật/tắt Roger Beep & rè sóng -->
+      <label class="flex items-center justify-between cursor-pointer pt-1">
+        <span class="text-sm text-slate-200 font-medium">Tiếng Roger Beep & Rè sóng</span>
+        <input id="chkRogerBeep" type="checkbox" class="w-5 h-5 accent-emerald-500 rounded" />
+      </label>
+
+      <!-- Giới hạn thời gian thoại rảnh tay (TOT) -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1.5 uppercase">Tự động ngắt mic (TOT)</label>
+        <select id="selectTot" class="w-full bg-[#11141a] border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+          <option value="60">60 giây (Mặc định an toàn)</option>
+          <option value="120">120 giây (2 phút)</option>
+          <option value="0">Không giới hạn</option>
+        </select>
+      </div>
+
+      <!-- Cấu hình Firebase riêng (Cho Web/APK độc lập) -->
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1 uppercase">Cấu hình Firebase riêng (Web / APK)</label>
+        <p class="text-[11px] text-slate-400 mb-1.5">Dán mã JSON <code class="text-amber-300">firebaseConfig</code> của bạn nếu chạy độc lập ngoài môi trường xem trước.</p>
+        <textarea id="inputCustomFirebase" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full bg-[#11141a] border border-slate-600 rounded-xl px-3 py-2 text-[11px] font-mono text-emerald-300 focus:outline-none focus:border-emerald-400"></textarea>
+      </div>
+
+      <!-- Nút xem Nhật ký kết nối -->
+      <button id="btnOpenLogs" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs tracking-wide transition">
+        XEM NHẬT KÝ KẾT NỐI (LOG)
+      </button>
+
+      <button id="btnSaveSettings" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm tracking-wide transition">
+        LƯU CÀI ĐẶT
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: MÃ KÊNH RIÊNG & SAO CHÉP LINK ================= -->
+  <div id="modalPrivateCh" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1b1f27] border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+        <h2 class="text-base font-extrabold text-white tracking-wide">MÃ KÊNH RIÊNG & CHIA SẺ</h2>
+        <button data-close="modalPrivateCh" class="text-slate-400 hover:text-white p-1 text-lg font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Nhập mã kênh riêng (tự động viết hoa, bỏ khoảng trắng) để tạo phòng liên lạc kín. Các máy nhập cùng mã sẽ nghe gọi nhau ngay lập tức.
+      </p>
+      <input id="inputPrivateCh" type="text" maxlength="14" placeholder="Ví dụ: NHOM99 hoặc PHUOT" class="w-full bg-[#11141a] border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm uppercase font-mono text-amber-300 focus:outline-none focus:border-amber-400" />
+      <div class="flex gap-2">
+        <button id="btnResetPublicCh" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs">
+          VỀ KÊNH THƯỜNG
+        </button>
+        <button id="btnApplyPrivateCh" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+          VÀO KÊNH NÀY
+        </button>
+      </div>
+      <div class="border-t border-slate-700/80 pt-3 flex flex-col gap-2">
+        <button id="btnCopyChannelLink" class="w-full py-2.5 rounded-xl bg-sky-600/90 hover:bg-sky-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+          </svg>
+          <span>SAO CHÉP LINK MỜI KÊNH HIỆN TẠI</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: DANH SÁCH MÁY TRỰC TUYẾN ================= -->
+  <div id="modalMembers" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1b1f27] border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl flex flex-col gap-3 max-h-[80dvh]">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+        <h2 class="text-base font-extrabold text-white tracking-wide">MÁY ĐANG TRỰC TUYẾN</h2>
+        <button data-close="modalMembers" class="text-slate-400 hover:text-white p-1 text-lg font-bold">&times;</button>
+      </div>
+      <div id="membersList" class="flex flex-col gap-2 overflow-y-auto custom-scroll py-1"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 4: NHẬT KÝ KẾT NỐI (LOG) ================= -->
+  <div id="modalLogs" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#14171d] border border-slate-700 rounded-2xl w-full max-w-sm p-4 shadow-2xl flex flex-col gap-3 max-h-[85dvh]">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+        <h2 class="text-sm font-extrabold text-emerald-400 tracking-wide font-mono">NHẬT KÝ KẾT NỐI</h2>
+        <button data-close="modalLogs" class="text-slate-400 hover:text-white p-1 text-lg font-bold">&times;</button>
+      </div>
+      <div id="logsContainer" class="font-mono text-[11px] text-slate-300 bg-black/50 p-3 rounded-xl overflow-y-auto custom-scroll h-64 space-y-1.5"></div>
+      <button data-close="modalLogs" class="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">
+        ĐÓNG
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 5: HƯỚNG DẪN SỬ DỤNG ================= -->
+  <div id="modalHelp" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1b1f27] border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl flex flex-col gap-3 max-h-[85dvh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+        <h2 class="text-base font-extrabold text-white tracking-wide">HƯỚNG DẪN SỬ DỤNG</h2>
+        <button data-close="modalHelp" class="text-slate-400 hover:text-white p-1 text-lg font-bold">&times;</button>
+      </div>
+      <ol class="text-xs text-slate-300 space-y-2.5 list-decimal list-inside leading-relaxed">
+        <li><strong class="text-white">Bước 1:</strong> Mở ứng dụng trên 2 (hoặc nhiều) điện thoại/máy tính có mạng Wi-Fi hoặc 4G/5G.</li>
+        <li><strong class="text-white">Bước 2:</strong> Chọn cùng một <strong class="text-emerald-400">Kênh (CH 01–CH 16)</strong> hoặc bấm <strong class="text-amber-400">MÃ RIÊNG</strong> để nhập cùng mã phòng.</li>
+        <li><strong class="text-white">Bước 3:</strong> Nhấn <strong class="text-red-400">BẬT MÁY</strong> và cho phép quyền Micro. Khi thấy màn hình báo <strong class="text-emerald-400">SẴN SÀNG</strong> và hiển thị số máy là đã kết nối thành công.</li>
+        <li><strong class="text-white">Bước 4:</strong> <strong class="text-white">Nhấn giữ nút PTT</strong> (hoặc phím <code class="bg-slate-800 px-1 rounded">Space</code>) để nói. Thả tay ra để nghe đầu bên kia trả lời.</li>
+        <li><strong class="text-white">Kiểm tra 1 máy:</strong> Bật nút <strong class="text-emerald-400">TEST MIC</strong>, nhấn giữ PTT để nói rồi thả tay ra để nghe lại giọng qua bộ lọc bộ đàm.</li>
+      </ol>
+      <div class="text-[11px] text-amber-300/90 bg-amber-950/40 border border-amber-700/40 p-2.5 rounded-xl">
+        Mẹo: Trên iPhone, hãy tắt chế độ Im lặng (gạt nút bên hông máy) và tăng âm lượng loa để nghe rõ tiếng đàm thoại.
+      </div>
+      <button data-close="modalHelp" class="mt-1 w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">
+        ĐÃ HIỂU
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= FIREBASE + WEB AUDIO STREAMING LOGIC ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /**
+     * =========================================================================
+     * CẤU HÌNH FIREBASE RIÊNG ĐỂ ĐÓNG GÓI APK / CHẠY WEB ĐỘC LẬP
+     * Khi xuất bản lên Vercel/GitHub Pages hoặc đóng gói APK (Capacitor/TWA),
+     * hãy thay thế null bên dưới bằng đối tượng firebaseConfig của dự án bạn.
+     * =========================================================================
+     */
+    const CUSTOM_FIREBASE_CONFIG = firebaseConfig = {
+  apiKey: "AIzaSyBtUtujqI6PYPm1cO9dTlL2q3aJnzvV7hA",
+  authDomain: "app-bo-dam.firebaseapp.com",
+  projectId: "app-bo-dam",
+  storageBucket: "app-bo-dam.firebasestorage.app",
+  messagingSenderId: "612882559011",
+  appId: "1:612882559011:web:940cef63f90821b317c196",
+  measurementId: "G-9VFCGD042S"
+};
+    /* Ví dụ:
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSy...",
+      authDomain: "ten-du-an.firebaseapp.com",
+      projectId: "ten-du-an",
+      storageBucket: "ten-du-an.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abcdef"
+    };
+    */
+
+    /**
+     * =========================================================================
+     * 1. CẤU HÌNH KÊNH & TRẠNG THÁI ỨNG DỤNG
+     * =========================================================================
+     */
+    const CHANNELS = [
+      { id: 'CH01', label: 'CH 01', freq: '462.5625' },
+      { id: 'CH02', label: 'CH 02', freq: '462.5875' },
+      { id: 'CH03', label: 'CH 03', freq: '462.6125' },
+      { id: 'CH04', label: 'CH 04', freq: '462.6375' },
+      { id: 'CH05', label: 'CH 05', freq: '462.6625' },
+      { id: 'CH06', label: 'CH 06', freq: '462.6875' },
+      { id: 'CH07', label: 'CH 07', freq: '462.7125' },
+      { id: 'CH08', label: 'CH 08', freq: '467.5625' },
+      { id: 'CH09', label: 'CH 09', freq: '467.5875' },
+      { id: 'CH10', label: 'CH 10', freq: '467.6125' },
+      { id: 'CH11', label: 'CH 11', freq: '467.6375' },
+      { id: 'CH12', label: 'CH 12', freq: '467.6625' },
+      { id: 'CH13', label: 'CH 13', freq: '467.6875' },
+      { id: 'CH14', label: 'CH 14', freq: '467.7125' },
+      { id: 'CH15', label: 'CH 15', freq: '462.5500' },
+      { id: 'CH16', label: 'CH 16', freq: '462.7250' }
+    ];
+
+    const TARGET_SAMPLE_RATE = 8000;
+    const CHUNK_SAMPLES = 3000; // ~375ms mỗi gói 8000Hz mono (u-law 8-bit ~3KB)
+    const HEARTBEAT_MS = 8000;
+    const PRESENCE_TIMEOUT_MS = 22000;
+    const SPEAKER_TIMEOUT_MS = 8000;
+    const AUDIO_EXPIRE_MS = 15000;
+
+    const state = {
+      poweredOn: false,
+      firebaseReady: false,
+      channelIndex: 0,
+      privateChannel: '',
+      callsign: 'MÁY-' + Math.floor(100 + Math.random() * 900),
+      settings: {
+        theme: 'emerald', // 'emerald' | 'amber'
+        rogerBeep: true,
+        volume: 1.0, // 0.1 - 2.0
+        totSeconds: 60 // 60 | 120 | 0 (không giới hạn)
+      },
+      customFirebaseConfig: null,
+      testMicMode: false,
+      isTransmitting: false,
+      isHandsFree: false,
+      txSeconds: 0,
+      activeSpeaker: null, // { userId, name, updatedAt }
+      members: [], // [{ userId, name, lastSeen }]
+      micAvailable: false,
+      logs: []
+    };
+
+    // Firebase instances & WakeLock
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let wakeLockSentinel = null;
+    let txTimerInterval = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+    // Unsubscribe handles & timers
+    let unsubChannel = null;
+    let unsubPresence = null;
+    let unsubAudio = null;
+    let heartbeatTimer = null;
+    let cleanupTimer = null;
+    let joinedChannelAt = 0;
+    let lastCallAlertAt = 0;
+    const processedAudioIds = new Set();
+
+    // Web Audio API instances
+    let audioCtx = null;
+    let masterGainNode = null;
+    let localStream = null;
+    let micSourceNode = null;
+    let micHighpass = null;
+    let micLowpass = null;
+    let micProcessor = null;
+    let micMuteGain = null;
+
+    // Streaming buffers
+    let pcmAccumulator = [];
+    let currentSessionId = '';
+    let currentSeq = 0;
+    let speakerKeepAliveTimer = null;
+    let testMicChunks = [];
+
+    // Playback Jitter Buffer
+    let nextPlayTime = 0;
+    let rxVuDecayTimer = null;
+    let currentRxLevel = 0;
+    let currentTxLevel = 0;
+    let vuLoopId = null;
+
+    // DOM Elements
+    const el = {
+      statusLed: document.getElementById('statusLed'),
+      statusBadge: document.getElementById('statusBadge'),
+      lcdScreen: document.getElementById('lcdScreen'),
+      lcdChannelTag: document.getElementById('lcdChannelTag'),
+      lcdConnTag: document.getElementById('lcdConnTag'),
+      lcdMemberCount: document.getElementById('lcdMemberCount'),
+      lcdFrequency: document.getElementById('lcdFrequency'),
+      lcdFreqUnit: document.getElementById('lcdFreqUnit'),
+      lcdTestBadge: document.getElementById('lcdTestBadge'),
+      lcdStatusLine: document.getElementById('lcdStatusLine'),
+      lcdCallsignLine: document.getElementById('lcdCallsignLine'),
+      vuBars: document.querySelectorAll('#vuMeter .vu-bar'),
+
+      btnPower: document.getElementById('btnPower'),
+      iconPower: document.getElementById('iconPower'),
+      txtPower: document.getElementById('txtPower'),
+      btnChPrev: document.getElementById('btnChPrev'),
+      btnChNext: document.getElementById('btnChNext'),
+      btnPrivateCh: document.getElementById('btnPrivateCh'),
+      btnCallAlert: document.getElementById('btnCallAlert'),
+      btnTestMic: document.getElementById('btnTestMic'),
+      testMicDot: document.getElementById('testMicDot'),
+      btnHandsFree: document.getElementById('btnHandsFree'),
+      txtHandsFree: document.getElementById('txtHandsFree'),
+      btnPtt: document.getElementById('btnPtt'),
+      pttMainLabel: document.getElementById('pttMainLabel'),
+      pttSubLabel: document.getElementById('pttSubLabel'),
+
+      btnSettings: document.getElementById('btnSettings'),
+      btnHelp: document.getElementById('btnHelp'),
+      btnMembers: document.getElementById('btnMembers'),
+      toastBox: document.getElementById('toastBox'),
+
+      // Modals
+      modalSettings: document.getElementById('modalSettings'),
+      modalPrivateCh: document.getElementById('modalPrivateCh'),
+      modalMembers: document.getElementById('modalMembers'),
+      modalLogs: document.getElementById('modalLogs'),
+      modalHelp: document.getElementById('modalHelp'),
+
+      inputCallsign: document.getElementById('inputCallsign'),
+      themeEmerald: document.getElementById('themeEmerald'),
+      themeAmber: document.getElementById('themeAmber'),
+      rangeVolume: document.getElementById('rangeVolume'),
+      txtVolumeVal: document.getElementById('txtVolumeVal'),
+      chkRogerBeep: document.getElementById('chkRogerBeep'),
+      selectTot: document.getElementById('selectTot'),
+      inputCustomFirebase: document.getElementById('inputCustomFirebase'),
+      btnOpenLogs: document.getElementById('btnOpenLogs'),
+      btnSaveSettings: document.getElementById('btnSaveSettings'),
+
+      inputPrivateCh: document.getElementById('inputPrivateCh'),
+      btnResetPublicCh: document.getElementById('btnResetPublicCh'),
+      btnApplyPrivateCh: document.getElementById('btnApplyPrivateCh'),
+      btnCopyChannelLink: document.getElementById('btnCopyChannelLink'),
+      membersList: document.getElementById('membersList'),
+      logsContainer: document.getElementById('logsContainer')
+    };
+
+    /**
+     * =========================================================================
+     * 2. TIỆN ÍCH LOG, TOAST & URL
+     * =========================================================================
+     */
+    function addLog(msg, level = 'INFO') {
+      const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+      state.logs.unshift(`[${time}] [${level}] ${msg}`);
+      if (state.logs.length > 60) state.logs.pop();
+      if (!el.modalLogs.classList.contains('hidden')) {
+        renderLogs();
+      }
+    }
+
+    function renderLogs() {
+      el.logsContainer.innerHTML = state.logs.length
+        ? state.logs.map(line => `<div class="break-words">${line}</div>`).join('')
+        : '<div class="text-slate-500">Chưa có nhật ký nào.</div>';
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800/95 border-slate-600 text-slate-100',
+        success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+        warn: 'bg-amber-900/95 border-amber-500 text-amber-100',
+        error: 'bg-red-900/95 border-red-500 text-red-100'
+      };
+      toast.className = `px-3.5 py-2 rounded-xl border text-xs font-bold shadow-xl transition-all duration-300 text-center ${colors[type] || colors.info}`;
+      toast.textContent = msg;
+      el.toastBox.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function vibrateDevice(pattern) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
+
+    function formatTimeMMSS(totalSec) {
+      const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const s = (totalSec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Screen Wake Lock API: Giữ màn hình luôn sáng khi bật máy / thoại rảnh tay
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (!wakeLockSentinel) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
+          addLog('Đã bật Wake Lock (chống tắt màn hình).', 'OK');
+        }
+      } catch (e) {
+        addLog('Không thể bật Wake Lock: ' + e.message, 'WARN');
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (e) {}
+        wakeLockSentinel = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.poweredOn) {
+        requestWakeLock();
+      }
+    });
+
+    function sanitizeChannelCode(str) {
+      return (str || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 14);
+    }
+
+    function getCurrentChannelInfo() {
+      if (state.privateChannel) {
+        return {
+          id: state.privateChannel,
+          label: 'MÃ RIÊNG',
+          displayMain: state.privateChannel,
+          unit: 'PRIVATE',
+          isPrivate: true
+        };
+      }
+      const ch = CHANNELS[state.channelIndex];
+      return {
+        id: ch.id,
+        label: ch.label,
+        displayMain: ch.freq,
+        unit: 'MHz',
+        isPrivate: false
+      };
+    }
+
+    function loadChannelFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const chParam = params.get('ch');
+        if (chParam) {
+          const clean = sanitizeChannelCode(chParam);
+          const idx = CHANNELS.findIndex(c => c.id === clean);
+          if (idx !== -1) {
+            state.channelIndex = idx;
+            state.privateChannel = '';
+          } else if (clean.length > 0) {
+            state.privateChannel = clean;
+          }
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * =========================================================================
+     * 3. MÃ HÓA & GIẢI MÃ 8-BIT µ-LAW + BASE64 (SIÊU NHẸ CHO FIRESTORE)
+     * =========================================================================
+     */
+    const MULAW_BIAS = 0x84;
+    const MULAW_CLIP = 32635;
+
+    function linearToMuLaw(sampleFloat) {
+      let pcm = Math.max(-1, Math.min(1, sampleFloat)) * 32767;
+      let sign = (pcm < 0) ? 0x80 : 0x00;
+      if (pcm < 0) pcm = -pcm;
+      if (pcm > MULAW_CLIP) pcm = MULAW_CLIP;
+      pcm += MULAW_BIAS;
+
+      let exponent = 7;
+      for (let expMask = 0x4000; (pcm & expMask) === 0 && exponent > 0; exponent--, expMask >>= 1) {}
+      let mantissa = (pcm >> (exponent + 3)) & 0x0f;
+      return (~(sign | (exponent << 4) | mantissa)) & 0xff;
+    }
+
+    function muLawToLinear(muByte) {
+      muByte = (~muByte) & 0xff;
+      let sign = (muByte & 0x80) ? -1 : 1;
+      let exponent = (muByte >> 4) & 0x07;
+      let mantissa = muByte & 0x0f;
+      let sample = ((mantissa << 3) + MULAW_BIAS) << exponent;
+      sample -= MULAW_BIAS;
+      return (sign * sample) / 32768.0;
+    }
+
+    function uint8ToBase64(u8) {
+      let binary = '';
+      const len = u8.length;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(u8[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToUint8(b64) {
+      const binary = atob(b64);
+      const len = binary.length;
+      const u8 = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        u8[i] = binary.charCodeAt(i);
+      }
+      return u8;
+    }
+
+    function downsampleFloat32(buffer, inRate, outRate) {
+      if (inRate === outRate) return buffer;
+      const ratio = inRate / outRate;
+      const newLen = Math.floor(buffer.length / ratio);
+      const result = new Float32Array(newLen);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < newLen) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0;
+        let count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+          accum += buffer[i];
+          count++;
+        }
+        result[offsetResult] = count > 0 ? accum / count : 0;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return result;
+    }
+
+    /**
+     * =========================================================================
+     * 4. WEB AUDIO API: MỞ KHÓA LOA, HIỆU ỨNG BỘ ĐÀM, THU & PHÁT MƯỢT
+     * =========================================================================
+     */
+    function unlockAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+          masterGainNode = audioCtx.createGain();
+          masterGainNode.gain.value = state.settings.volume;
+          masterGainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        // Phát 1 silent buffer cực ngắn để mở khóa autoplay trên iOS Safari
+        const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(audioCtx.destination);
+        src.start(0);
+      } catch (e) {
+        addLog('Lỗi mở khóa AudioContext: ' + e.message, 'WARN');
+      }
+    }
+
+    function playKeyBeep(freq = 880, duration = 0.045) {
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(masterGainNode || audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playTxStartSound() {
+      if (!audioCtx || !state.settings.rogerBeep) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(950, now);
+        osc.frequency.exponentialRampToValueAtTime(1450, now + 0.055);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(masterGainNode || audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } catch (e) {}
+    }
+
+    function playSquelchTail(duration = 0.09) {
+      if (!audioCtx || !state.settings.rogerBeep) return;
+      try {
+        const sr = audioCtx.sampleRate;
+        const len = Math.floor(sr * duration);
+        const buf = audioCtx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.45;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1800;
+        filter.Q.value = 1.2;
+
+        const gain = audioCtx.createGain();
+        const now = audioCtx.currentTime;
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGainNode || audioCtx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    function playRogerBeep() {
+      if (!audioCtx || !state.settings.rogerBeep) return;
+      try {
+        const now = audioCtx.currentTime;
+        const notes = [
+          { freq: 1200, start: 0, dur: 0.065 },
+          { freq: 1600, start: 0.07, dur: 0.09 }
+        ];
+        notes.forEach(n => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.15, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(masterGainNode || audioCtx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.01);
+        });
+        setTimeout(() => playSquelchTail(0.08), 150);
+      } catch (e) {}
+    }
+
+    function playCallAlertTone() {
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const pattern = [1400, 1850, 1400, 1850, 1400, 1850];
+        pattern.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          const t = now + idx * 0.11;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+          osc.connect(gain);
+          gain.connect(masterGainNode || audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        });
+      } catch (e) {}
+    }
+
+    // Khởi tạo Micro + Bộ lọc thoại bộ đàm (300Hz - 3400Hz) + ScriptProcessor
+    async function initMicrophone() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        state.micAvailable = false;
+        addLog('Trình duyệt không hỗ trợ getUserMedia hoặc chưa chạy HTTPS.', 'ERROR');
+        showToast('Không thể truy cập Micro! Bạn vẫn có thể nghe kênh.', 'warn');
+        return false;
+      }
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
+
+        micSourceNode = audioCtx.createMediaStreamSource(localStream);
+
+        // Bộ lọc dải tần thoại bộ đàm 300Hz - 3400Hz
+        micHighpass = audioCtx.createBiquadFilter();
+        micHighpass.type = 'highpass';
+        micHighpass.frequency.value = 300;
+
+        micLowpass = audioCtx.createBiquadFilter();
+        micLowpass.type = 'lowpass';
+        micLowpass.frequency.value = 3400;
+
+        micProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+        micMuteGain = audioCtx.createGain();
+        micMuteGain.gain.value = 0; // Tránh vòng lặp phản hồi ra loa
+
+        micProcessor.onaudioprocess = (e) => {
+          if (!state.poweredOn || !state.isTransmitting) return;
+          const input = e.inputBuffer.getChannelData(0);
+
+          // Tính cường độ âm thanh cho VU Meter
+          let sumSq = 0;
+          for (let i = 0; i < input.length; i++) sumSq += input[i] * input[i];
+          const rms = Math.sqrt(sumSq / input.length);
+          currentTxLevel = Math.min(100, Math.floor(rms * 420));
+
+          // Downsample về 8000 Hz và nén u-law 8-bit
+          const downsampled = downsampleFloat32(input, audioCtx.sampleRate, TARGET_SAMPLE_RATE);
+          for (let i = 0; i < downsampled.length; i++) {
+            pcmAccumulator.push(linearToMuLaw(downsampled[i]));
+          }
+
+          // Khi gom đủ ~375ms -> gửi gói ngay
+          if (pcmAccumulator.length >= CHUNK_SAMPLES) {
+            const chunkArr = new Uint8Array(pcmAccumulator.splice(0, CHUNK_SAMPLES));
+            handleEncodedAudioChunk(chunkArr);
+          }
+        };
+
+        micSourceNode.connect(micHighpass);
+        micHighpass.connect(micLowpass);
+        micLowpass.connect(micProcessor);
+        micProcessor.connect(micMuteGain);
+        micMuteGain.connect(audioCtx.destination);
+
+        state.micAvailable = true;
+        addLog(`Micro sẵn sàng (${audioCtx.sampleRate}Hz -> 8000Hz u-law).`, 'OK');
+        return true;
+      } catch (err) {
+        state.micAvailable = false;
+        addLog('Từ chối hoặc lỗi Micro: ' + err.message, 'WARN');
+        showToast('Chưa cấp quyền Micro! Bạn vẫn có thể nghe kênh.', 'warn');
+        return false;
+      }
+    }
+
+    function stopMicrophone() {
+      try {
+        if (micProcessor) { micProcessor.disconnect(); micProcessor.onaudioprocess = null; micProcessor = null; }
+        if (micLowpass) { micLowpass.disconnect(); micLowpass = null; }
+        if (micHighpass) { micHighpass.disconnect(); micHighpass = null; }
+        if (micSourceNode) { micSourceNode.disconnect(); micSourceNode = null; }
+        if (micMuteGain) { micMuteGain.disconnect(); micMuteGain = null; }
+        if (localStream) {
+          localStream.getTracks().forEach(t => t.stop());
+          localStream = null;
+        }
+      } catch (e) {}
+      state.micAvailable = false;
+      pcmAccumulator = [];
+    }
+
+    // Phát 1 gói âm thanh u-law Base64 vào hàng đợi Jitter Buffer mượt mà
+    function scheduleMuLawPlayback(b64Data, sampleRate = TARGET_SAMPLE_RATE) {
+      if (!audioCtx || !state.poweredOn) return;
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const u8 = base64ToUint8(b64Data);
+        if (!u8.length) return;
+
+        const float32 = new Float32Array(u8.length);
+        let sumSq = 0;
+        for (let i = 0; i < u8.length; i++) {
+          const val = muLawToLinear(u8[i]);
+          float32[i] = val;
+          sumSq += val * val;
+        }
+
+        // Cập nhật VU Meter khi thu
+        const rms = Math.sqrt(sumSq / u8.length);
+        currentRxLevel = Math.min(100, Math.max(18, Math.floor(rms * 420)));
+        if (rxVuDecayTimer) clearTimeout(rxVuDecayTimer);
+        rxVuDecayTimer = setTimeout(() => { currentRxLevel = 0; }, 500);
+
+        const audioBuf = audioCtx.createBuffer(1, float32.length, sampleRate);
+        audioBuf.copyToChannel(float32, 0);
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(masterGainNode || audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (nextPlayTime < now + 0.04) {
+          // Jitter buffer 80ms để chống giật cục
+          nextPlayTime = now + 0.08;
+        }
+        src.start(nextPlayTime);
+        nextPlayTime += audioBuf.duration;
+      } catch (e) {
+        addLog('Lỗi giải mã âm thanh thu: ' + e.message, 'WARN');
+      }
+    }
+
+    // Vòng lặp hiển thị VU Meter
+    function startVuLoop() {
+      if (vuLoopId) cancelAnimationFrame(vuLoopId);
+      function render() {
+        if (!state.poweredOn) {
+          el.vuBars.forEach(b => { b.style.height = '4px'; b.style.opacity = '0.35'; });
+          return;
+        }
+        const level = state.isTransmitting ? currentTxLevel : (state.activeSpeaker ? currentRxLevel : 0);
+        el.vuBars.forEach((bar, idx) => {
+          if (level > 5) {
+            const jitter = Math.random() * 18 - 6;
+            const pct = Math.min(100, Math.max(12, level + jitter - Math.abs(idx - 4.5) * 4));
+            bar.style.height = `${Math.max(4, Math.floor((pct / 100) * 24))}px`;
+            bar.style.opacity = pct > 25 ? '0.95' : '0.45';
+          } else {
+            bar.style.height = '4px';
+            bar.style.opacity = '0.35';
+          }
+        });
+        vuLoopId = requestAnimationFrame(render);
+      }
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * 5. FIREBASE FIRESTORE: AUTH, PRESENCE, HALF-DUPLEX & AUDIO STREAMING
+     * =========================================================================
+     */
+    async function initFirebase() {
+      if (state.firebaseReady && currentUser) return true;
+      try {
+        const envConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = state.customFirebaseConfig || envConfig || CUSTOM_FIREBASE_CONFIG;
+        if (!firebaseConfig) {
+          addLog('Không tìm thấy cấu hình Firebase môi trường hoặc cấu hình riêng.', 'ERROR');
+          showToast('Thiếu cấu hình Firebase! Hãy dán trong Cài đặt.', 'error');
+          return false;
+        }
+        if (!app) {
+          app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+        }
+
+        // RULE 3: Auth trước khi thực hiện mọi truy vấn Firestore
+        if (!currentUser) {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+        }
+
+        state.firebaseReady = true;
+        addLog(`Kết nối Firebase thành công (UID: ${currentUser.uid.slice(0, 8)}...).`, 'OK');
+        return true;
+      } catch (err) {
+        addLog('Lỗi khởi tạo Firebase: ' + err.message, 'ERROR');
+        showToast('Lỗi kết nối máy chủ trung tâm!', 'error');
+        return false;
+      }
+    }
+
+    // Các đường dẫn chuẩn RULE 1: /artifacts/{appId}/public/data/{collectionName}
+    function getChannelsCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'radiocall_channels');
+    }
+    function getChannelDocRef(channelId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'radiocall_channels', channelId);
+    }
+    function getPresenceCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'radiocall_presence');
+    }
+    function getPresenceDocRef(channelId, uid) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'radiocall_presence', `${channelId}_${uid}`);
+    }
+    function getAudioCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'radiocall_audio');
+    }
+
+    async function joinCurrentChannel() {
+      await leaveCurrentChannel();
+      if (!state.poweredOn || state.testMicMode || !currentUser || !db) return;
+
+      const chInfo = getCurrentChannelInfo();
+      const channelId = chInfo.id;
+      joinedChannelAt = Date.now();
+      lastCallAlertAt = joinedChannelAt;
+      processedAudioIds.clear();
+      nextPlayTime = 0;
+
+      addLog(`Đang vào kênh ${channelId}...`, 'INFO');
+      updateUI();
+
+      // 1. Gửi nhịp tim Presence ngay lập tức và lặp lại mỗi 8 giây
+      const sendHeartbeat = async () => {
+        if (!state.poweredOn || state.testMicMode || !currentUser) return;
+        try {
+          await setDoc(getPresenceDocRef(channelId, currentUser.uid), {
+            channelId,
+            userId: currentUser.uid,
+            name: state.callsign,
+            lastSeen: Date.now()
+          });
+        } catch (e) {
+          addLog('Lỗi gửi nhịp tim Presence: ' + e.message, 'WARN');
+        }
+      };
+      await sendHeartbeat();
+      heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_MS);
+
+      // 2. Lắng nghe Presence (RULE 2: chỉ dùng collection(), lọc trong JS)
+      unsubPresence = onSnapshot(
+        getPresenceCol(),
+        (snap) => {
+          const now = Date.now();
+          const activeList = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            if (d && d.channelId === channelId && (now - (d.lastSeen || 0)) < PRESENCE_TIMEOUT_MS) {
+              activeList.push({ userId: d.userId, name: d.name || 'Máy lẻ', lastSeen: d.lastSeen });
+            }
+          });
+          // Đảm bảo luôn có chính mình nếu đang bật
+          if (!activeList.some(m => m.userId === currentUser.uid)) {
+            activeList.push({ userId: currentUser.uid, name: state.callsign, lastSeen: now });
+          }
+          state.members = activeList;
+          updateUI();
+        },
+        (err) => addLog('Lỗi lắng nghe Presence: ' + err.message, 'ERROR')
+      );
+
+      // 3. Lắng nghe trạng thái kênh (Half-Duplex Active Speaker & Call Alert)
+      unsubChannel = onSnapshot(
+        getChannelDocRef(channelId),
+        (docSnap) => {
+          if (!docSnap.exists()) {
+            if (state.activeSpeaker) {
+              state.activeSpeaker = null;
+              updateUI();
+            }
+            return;
+          }
+          const data = docSnap.data();
+          const now = Date.now();
+
+          // Kiểm tra tín hiệu Gọi Báo Hiệu mới
+          if (data.callAlertAt && data.callAlertAt > lastCallAlertAt && data.callAlertBy !== currentUser.uid) {
+            lastCallAlertAt = data.callAlertAt;
+            triggerIncomingCallAlert(data.callAlertName || 'Một máy khác');
+          }
+
+          // Kiểm tra người đang phát (Half-Duplex)
+          const isOtherSpeaking =
+            data.activeSpeaker &&
+            data.activeSpeaker !== currentUser.uid &&
+            (now - (data.updatedAt || 0)) < SPEAKER_TIMEOUT_MS;
+
+          if (isOtherSpeaking) {
+            const wasSilent = !state.activeSpeaker;
+            state.activeSpeaker = {
+              userId: data.activeSpeaker,
+              name: data.speakerName || 'Máy khác',
+              updatedAt: data.updatedAt
+            };
+            if (wasSilent) {
+              playSquelchTail(0.08);
+              vibrateDevice(25);
+              addLog(`Đang thu tín hiệu từ ${state.activeSpeaker.name}`, 'RX');
+            }
+          } else {
+            if (state.activeSpeaker) {
+              state.activeSpeaker = null;
+              playRogerBeep();
+              addLog('Kênh đã rảnh (kết thúc lượt thu).', 'RX');
+            }
+          }
+          updateUI();
+        },
+        (err) => addLog('Lỗi lắng nghe kênh: ' + err.message, 'ERROR')
+      );
+
+      // 4. Lắng nghe các gói âm thanh (RULE 2: collection() đơn giản, lọc & sắp xếp trong JS)
+      unsubAudio = onSnapshot(
+        getAudioCol(),
+        (snap) => {
+          const now = Date.now();
+          const newChunks = [];
+
+          snap.docChanges().forEach((change) => {
+            if (change.type !== 'added') return;
+            const id = change.doc.id;
+            const d = change.doc.data();
+
+            // Tự động dọn dẹp các gói cũ quá 15 giây để giữ DB luôn nhẹ
+            if (d && d.createdAt && (now - d.createdAt) > AUDIO_EXPIRE_MS) {
+              deleteDoc(change.doc.ref).catch(() => {});
+              return;
+            }
+
+            if (processedAudioIds.has(id)) return;
+            processedAudioIds.add(id);
+
+            if (!d || d.channelId !== channelId) return;
+            if (d.senderId === currentUser.uid) return;
+            if ((d.createdAt || 0) < joinedChannelAt - 2000) return;
+
+            newChunks.push(d);
+          });
+
+          if (newChunks.length > 0) {
+            // Sắp xếp theo thứ tự seq để phát liên tục không đảo chữ
+            newChunks.sort((a, b) => (a.seq || 0) - (b.seq || 0));
+            newChunks.forEach((chunk) => {
+              if (chunk.ulawBase64) {
+                scheduleMuLawPlayback(chunk.ulawBase64, chunk.sampleRate || TARGET_SAMPLE_RATE);
+              }
+            });
+          }
+        },
+        (err) => addLog('Lỗi lắng nghe âm thanh: ' + err.message, 'ERROR')
+      );
+
+      // Kiểm tra hết hạn speaker cục bộ mỗi 2 giây phòng trường hợp người nói rớt mạng đột ngột
+      cleanupTimer = setInterval(() => {
+        if (state.activeSpeaker && (Date.now() - state.activeSpeaker.updatedAt) > SPEAKER_TIMEOUT_MS) {
+          state.activeSpeaker = null;
+          updateUI();
+        }
+      }, 2000);
+    }
+
+    async function leaveCurrentChannel() {
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      if (cleanupTimer) { clearInterval(cleanupTimer); cleanupTimer = null; }
+      if (unsubChannel) { unsubChannel(); unsubChannel = null; }
+      if (unsubPresence) { unsubPresence(); unsubPresence = null; }
+      if (unsubAudio) { unsubAudio(); unsubAudio = null; }
+
+      if (currentUser && db) {
+        const chInfo = getCurrentChannelInfo();
+        try {
+          await deleteDoc(getPresenceDocRef(chInfo.id, currentUser.uid));
+        } catch (e) {}
+      }
+
+      state.members = [];
+      state.activeSpeaker = null;
+      nextPlayTime = 0;
+    }
+
+    // Gửi 1 gói âm thanh lên Firestore (hoặc lưu cục bộ nếu đang TEST MIC)
+    async function handleEncodedAudioChunk(u8Chunk) {
+      const b64 = uint8ToBase64(u8Chunk);
+      if (state.testMicMode) {
+        testMicChunks.push(b64);
+        return;
+      }
+
+      if (!currentUser || !db) return;
+      const chInfo = getCurrentChannelInfo();
+      currentSeq++;
+
+      try {
+        await addDoc(getAudioCol(), {
+          channelId: chInfo.id,
+          senderId: currentUser.uid,
+          senderName: state.callsign,
+          sessionId: currentSessionId,
+          seq: currentSeq,
+          sampleRate: TARGET_SAMPLE_RATE,
+          ulawBase64: b64,
+          createdAt: Date.now()
+        });
+      } catch (e) {
+        addLog('Lỗi gửi gói âm thanh: ' + e.message, 'WARN');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. XỬ LÝ PHÁT / THU (PTT HALF-DUPLEX, RẢNH TAY, TOT), GỌI BÁO HIỆU & TEST MIC
+     * =========================================================================
+     */
+    function startTxTimer() {
+      stopTxTimer();
+      state.txSeconds = 0;
+      txTimerInterval = setInterval(() => {
+        if (!state.isTransmitting) {
+          stopTxTimer();
+          return;
+        }
+        state.txSeconds++;
+        const limit = state.settings.totSeconds;
+        if (limit > 0) {
+          const remain = limit - state.txSeconds;
+          if (remain <= 5 && remain > 0) {
+            playKeyBeep(1500, 0.06);
+          } else if (remain <= 0) {
+            showToast('Đã tự động ngắt mic (hết thời gian giới hạn TOT)!', 'warn');
+            addLog(`Tự động ngắt mic do chạm giới hạn TOT (${limit}s).`, 'WARN');
+            stopPTT();
+            return;
+          }
+        }
+        updateUI();
+      }, 1000);
+    }
+
+    function stopTxTimer() {
+      if (txTimerInterval) {
+        clearInterval(txTimerInterval);
+        txTimerInterval = null;
+      }
+      state.txSeconds = 0;
+    }
+
+    async function startPTT(handsFree = false) {
+      unlockAudioContext();
+      if (!state.poweredOn) {
+        showToast('Hãy nhấn BẬT MÁY trước khi nói!', 'warn');
+        return;
+      }
+      if (state.isTransmitting) return;
+      if (!state.testMicMode && state.activeSpeaker) {
+        showToast(`Kênh đang bận (${state.activeSpeaker.name} đang nói)`, 'warn');
+        playKeyBeep(320, 0.08);
+        return;
+      }
+      if (!state.micAvailable) {
+        showToast('Không tìm thấy Micro để phát tiếng!', 'error');
+        return;
+      }
+
+      state.isTransmitting = true;
+      state.isHandsFree = handsFree;
+      pcmAccumulator = [];
+      currentSessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      currentSeq = 0;
+      vibrateDevice(handsFree ? [40, 30, 40] : 35);
+      playTxStartSound();
+      startTxTimer();
+      if (handsFree) requestWakeLock();
+
+      if (state.testMicMode) {
+        testMicChunks = [];
+      } else if (currentUser && db) {
+        const chInfo = getCurrentChannelInfo();
+        const lockChannel = async () => {
+          if (!state.isTransmitting) return;
+          try {
+            await setDoc(getChannelDocRef(chInfo.id), {
+              activeSpeaker: currentUser.uid,
+              speakerName: state.callsign,
+              speakerSessionId: currentSessionId,
+              updatedAt: Date.now()
+            }, { merge: true });
+          } catch (e) {}
+        };
+        lockChannel();
+        speakerKeepAliveTimer = setInterval(lockChannel, 3000);
+      }
+
+      updateUI();
+    }
+
+    async function stopPTT() {
+      if (!state.isTransmitting) return;
+      state.isTransmitting = false;
+      state.isHandsFree = false;
+      stopTxTimer();
+      currentTxLevel = 0;
+      vibrateDevice(20);
+
+      if (speakerKeepAliveTimer) {
+        clearInterval(speakerKeepAliveTimer);
+        speakerKeepAliveTimer = null;
+      }
+
+      // Gửi nốt phần âm thanh còn lại trong buffer để không bị mất chữ cuối
+      if (pcmAccumulator.length > 300) {
+        const tailChunk = new Uint8Array(pcmAccumulator.splice(0, pcmAccumulator.length));
+        await handleEncodedAudioChunk(tailChunk);
+      } else {
+        pcmAccumulator = [];
+      }
+
+      playRogerBeep();
+
+      if (state.testMicMode) {
+        playTestMicRecording();
+      } else if (currentUser && db) {
+        const chInfo = getCurrentChannelInfo();
+        try {
+          await setDoc(getChannelDocRef(chInfo.id), {
+            activeSpeaker: null,
+            speakerName: null,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (e) {}
+      }
+
+      updateUI();
+    }
+
+    function playTestMicRecording() {
+      if (!testMicChunks.length) return;
+      state.activeSpeaker = { userId: 'self-test', name: 'PHÁT LẠI TEST MIC', updatedAt: Date.now() };
+      updateUI();
+      playSquelchTail(0.08);
+
+      nextPlayTime = audioCtx.currentTime + 0.1;
+      const totalDurationMs = testMicChunks.length * (CHUNK_SAMPLES / TARGET_SAMPLE_RATE) * 1000;
+      testMicChunks.forEach(b64 => scheduleMuLawPlayback(b64, TARGET_SAMPLE_RATE));
+
+      setTimeout(() => {
+        if (state.activeSpeaker && state.activeSpeaker.userId === 'self-test') {
+          state.activeSpeaker = null;
+          playRogerBeep();
+          updateUI();
+        }
+      }, totalDurationMs + 250);
+    }
+
+    async function sendCallAlert() {
+      unlockAudioContext();
+      if (!state.poweredOn) return;
+      playCallAlertTone();
+      vibrateDevice([60, 40, 60]);
+
+      if (!state.testMicMode && currentUser && db) {
+        const chInfo = getCurrentChannelInfo();
+        try {
+          await setDoc(getChannelDocRef(chInfo.id), {
+            callAlertAt: Date.now(),
+            callAlertBy: currentUser.uid,
+            callAlertName: state.callsign
+          }, { merge: true });
+        } catch (e) {
+          addLog('Lỗi gửi Gọi Báo Hiệu: ' + e.message, 'WARN');
+        }
+      }
+      showToast('Đã gửi tín hiệu GỌI BÁO HIỆU tới kênh!', 'info');
+    }
+
+    function triggerIncomingCallAlert(senderName) {
+      playCallAlertTone();
+      vibrateDevice([100, 60, 100, 60, 100]);
+      el.lcdScreen.classList.remove('lcd-flashing');
+      void el.lcdScreen.offsetWidth;
+      el.lcdScreen.classList.add('lcd-flashing');
+      showToast(`🔔 ${senderName} đang gọi báo hiệu!`, 'warn');
+    }
+
+    /**
+     * =========================================================================
+     * 7. CẬP NHẬT GIAO DIỆN (UI)
+     * =========================================================================
+     */
+    function updateUI() {
+      const chInfo = getCurrentChannelInfo();
+
+      el.lcdChannelTag.textContent = chInfo.label;
+      el.lcdFrequency.textContent = chInfo.displayMain;
+      el.lcdFreqUnit.textContent = chInfo.unit;
+      el.lcdCallsignLine.textContent = `ĐỊNH DANH: ${state.callsign}`;
+      el.lcdTestBadge.classList.toggle('hidden', !state.testMicMode);
+
+      el.testMicDot.className = state.testMicMode
+        ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]'
+        : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+
+      el.lcdScreen.classList.remove('lcd-off', 'lcd-emerald', 'lcd-amber');
+
+      if (!state.poweredOn) {
+        el.lcdScreen.classList.add('lcd-off');
+        el.statusLed.className = 'led-dot led-off w-3 h-3 rounded-full inline-block';
+        el.statusBadge.textContent = 'ĐÃ TẮT';
+        el.statusBadge.className = 'text-[11px] font-bold tracking-wider uppercase text-slate-400';
+        el.iconPower.classList.replace('text-emerald-400', 'text-red-400');
+        el.txtPower.textContent = 'BẬT MÁY';
+        el.lcdConnTag.textContent = 'TẮT NGUỒN';
+        el.lcdMemberCount.textContent = '0 MÁY';
+        el.lcdStatusLine.textContent = 'NHẤN BẬT MÁY ĐỂ LIÊN LẠC';
+        el.btnCallAlert.disabled = true;
+        el.btnHandsFree.disabled = true;
+        el.btnHandsFree.classList.remove('handsfree-active');
+        el.txtHandsFree.textContent = 'RẢNH TAY (KHÓA MIC)';
+
+        el.btnPtt.className = 'ptt-btn ptt-disabled w-full h-full max-h-[260px] rounded-[28px] flex flex-col items-center justify-center gap-2.5 relative overflow-hidden cursor-pointer';
+        el.pttMainLabel.textContent = 'GIỮ ĐỂ NÓI (PTT)';
+        el.pttSubLabel.textContent = 'Bật máy để bắt đầu liên lạc';
+        return;
+      }
+
+      // Đang BẬT nguồn
+      el.lcdScreen.classList.add(state.settings.theme === 'amber' ? 'lcd-amber' : 'lcd-emerald');
+      el.iconPower.classList.replace('text-red-400', 'text-emerald-400');
+      el.txtPower.textContent = 'TẮT MÁY';
+      el.btnCallAlert.disabled = false;
+      el.btnHandsFree.disabled = !state.testMicMode && !!state.activeSpeaker;
+
+      if (state.testMicMode) {
+        el.lcdMemberCount.textContent = '1 MÁY';
+      } else {
+        el.lcdMemberCount.textContent = `${Math.max(1, state.members.length)} MÁY`;
+      }
+
+      if (state.isTransmitting) {
+        const timeStr = formatTimeMMSS(state.txSeconds);
+        const limitStr = state.settings.totSeconds > 0 ? ` / ${formatTimeMMSS(state.settings.totSeconds)}` : '';
+
+        el.statusLed.className = 'led-dot led-tx w-3 h-3 rounded-full inline-block';
+        el.statusBadge.textContent = state.isHandsFree ? 'TX • RẢNH TAY' : 'TX - ĐANG PHÁT';
+        el.statusBadge.className = 'text-[11px] font-bold tracking-wider uppercase text-red-400';
+        el.lcdConnTag.textContent = state.isHandsFree ? 'TX • RẢNH TAY' : 'ĐANG PHÁT TX';
+        el.lcdStatusLine.textContent = state.testMicMode
+          ? `TEST MIC (${timeStr}${limitStr})`
+          : (state.isHandsFree ? `RẢNH TAY • ${timeStr}${limitStr}` : `ĐANG PHÁT • ${timeStr}${limitStr}`);
+
+        el.btnPtt.className = 'ptt-btn ptt-active w-full h-full max-h-[260px] rounded-[28px] flex flex-col items-center justify-center gap-2.5 relative overflow-hidden cursor-pointer';
+        if (state.isHandsFree) {
+          el.btnHandsFree.classList.add('handsfree-active');
+          el.txtHandsFree.textContent = 'ĐANG PHÁT RẢNH TAY - BẤM ĐỂ TẮT';
+          el.pttMainLabel.textContent = 'CHẠM ĐỂ NGẮT PHÁT';
+          el.pttSubLabel.textContent = `Đang khóa mic (${timeStr}${limitStr})`;
+        } else {
+          el.btnHandsFree.classList.remove('handsfree-active');
+          el.txtHandsFree.textContent = 'RẢNH TAY (KHÓA MIC)';
+          el.pttMainLabel.textContent = 'ĐANG PHÁT...';
+          el.pttSubLabel.textContent = 'Thả tay để kết thúc lượt nói';
+        }
+      } else if (state.activeSpeaker) {
+        el.btnHandsFree.classList.remove('handsfree-active');
+        el.txtHandsFree.textContent = 'KÊNH ĐANG BẬN';
+        el.statusLed.className = 'led-dot led-rx w-3 h-3 rounded-full inline-block';
+        el.statusBadge.textContent = 'RX - ĐANG THU';
+        el.statusBadge.className = 'text-[11px] font-bold tracking-wider uppercase text-emerald-400';
+        el.lcdConnTag.textContent = 'ĐANG THU RX';
+        el.lcdStatusLine.textContent = `ĐANG THU TỪ: ${state.activeSpeaker.name}`;
+
+        el.btnPtt.className = 'ptt-btn ptt-busy w-full h-full max-h-[260px] rounded-[28px] flex flex-col items-center justify-center gap-2.5 relative overflow-hidden cursor-pointer';
+        el.pttMainLabel.textContent = 'KÊNH ĐANG BẬN';
+        el.pttSubLabel.textContent = `${state.activeSpeaker.name} đang nói...`;
+      } else {
+        el.btnHandsFree.classList.remove('handsfree-active');
+        el.txtHandsFree.textContent = 'RẢNH TAY (KHÓA MIC)';
+        el.statusLed.className = 'led-dot led-standby w-3 h-3 rounded-full inline-block';
+        el.statusBadge.textContent = 'CHỜ - SẴN SÀNG';
+        el.statusBadge.className = 'text-[11px] font-bold tracking-wider uppercase text-amber-400';
+        el.lcdConnTag.textContent = state.testMicMode ? 'CỤC BỘ' : (state.firebaseReady ? 'SẴN SÀNG' : 'ĐANG KẾT NỐI');
+        el.lcdStatusLine.textContent = state.testMicMode
+          ? 'TEST MIC: GIỮ PTT HOẶC BẤM RẢNH TAY'
+          : 'KÊNH RẢNH - SẴN SÀNG ĐÀM THOẠI';
+
+        el.btnPtt.className = 'ptt-btn w-full h-full max-h-[260px] rounded-[28px] flex flex-col items-center justify-center gap-2.5 relative overflow-hidden cursor-pointer';
+        el.pttMainLabel.textContent = 'GIỮ ĐỂ NÓI (PTT)';
+        el.pttSubLabel.textContent = 'Nhấn giữ hoặc bấm Rảnh Tay ở trên';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. SỰ KIỆN NGƯỜI DÙNG (POINTER EVENTS, BÀN PHÍM, MODALS)
+     * =========================================================================
+     */
+    el.btnPower.addEventListener('click', async () => {
+      unlockAudioContext();
+      if (!state.poweredOn) {
+        state.poweredOn = true;
+        playKeyBeep(1100, 0.08);
+        vibrateDevice(40);
+        updateUI();
+        startVuLoop();
+        requestWakeLock();
+
+        await initMicrophone();
+        if (!state.testMicMode) {
+          const ok = await initFirebase();
+          if (ok) await joinCurrentChannel();
+        }
+        updateUI();
+      } else {
+        playKeyBeep(600, 0.08);
+        vibrateDevice(30);
+        if (state.isTransmitting) await stopPTT();
+        await leaveCurrentChannel();
+        stopMicrophone();
+        releaseWakeLock();
+        state.poweredOn = false;
+        updateUI();
+      }
+    });
+
+    async function changeChannel(delta) {
+      unlockAudioContext();
+      playKeyBeep(950, 0.04);
+      state.privateChannel = '';
+      state.channelIndex = (state.channelIndex + delta + CHANNELS.length) % CHANNELS.length;
+      updateUI();
+      if (state.poweredOn && !state.testMicMode) {
+        await joinCurrentChannel();
+      }
+    }
+
+    el.btnChPrev.addEventListener('click', () => changeChannel(-1));
+    el.btnChNext.addEventListener('click', () => changeChannel(1));
+
+    el.btnTestMic.addEventListener('click', async () => {
+      unlockAudioContext();
+      playKeyBeep(1050, 0.05);
+      state.testMicMode = !state.testMicMode;
+      if (state.testMicMode) {
+        await leaveCurrentChannel();
+        showToast('Đã bật TEST MIC (kiểm tra loa & mic trên 1 máy)', 'success');
+      } else {
+        showToast('Đã tắt TEST MIC - Quay lại kết nối trực tuyến', 'info');
+        if (state.poweredOn) {
+          const ok = await initFirebase();
+          if (ok) await joinCurrentChannel();
+        }
+      }
+      updateUI();
+    });
+
+    el.btnCallAlert.addEventListener('click', sendCallAlert);
+
+    // Nút Thoại Rảnh Tay (bấm 1 lần để nói liên tục, bấm lại để tắt)
+    el.btnHandsFree.addEventListener('click', () => {
+      if (state.isTransmitting && state.isHandsFree) {
+        stopPTT();
+      } else if (!state.isTransmitting) {
+        startPTT(true);
+      }
+    });
+
+    // Nút PTT dùng Pointer Events chuẩn di động (Android & iOS) + Space trên máy tính
+    el.btnPtt.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.btnPtt.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state.isTransmitting && state.isHandsFree) {
+        stopPTT();
+        return;
+      }
+      try { el.btnPtt.setPointerCapture(e.pointerId); } catch (err) {}
+      startPTT(false);
+    });
+    el.btnPtt.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      if (!state.isHandsFree) stopPTT();
+    });
+    el.btnPtt.addEventListener('pointercancel', (e) => {
+      e.preventDefault();
+      if (!state.isHandsFree) stopPTT();
+    });
+    el.btnPtt.addEventListener('pointerleave', () => {
+      if (state.isTransmitting && !state.isHandsFree) stopPTT();
+    });
+    el.btnPtt.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      stopPTT();
+    });
+    el.btnPtt.addEventListener('pointercancel', (e) => {
+      e.preventDefault();
+      stopPTT();
+    });
+    el.btnPtt.addEventListener('pointerleave', () => {
+      if (state.isTransmitting) stopPTT();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        startPTT();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        stopPTT();
+      }
+    });
+
+    // Mở / đóng Modals
+    function openModal(m) { m.classList.remove('hidden'); }
+    function closeModal(m) { m.classList.add('hidden'); }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.getAttribute('data-close'));
+        if (target) closeModal(target);
+      });
+    });
+
+    // Modal Cài đặt
+    function renderThemeButtons() {
+      const isEmerald = state.settings.theme === 'emerald';
+      el.themeEmerald.className = isEmerald
+        ? 'py-2 rounded-xl border border-emerald-400 bg-emerald-950/60 text-emerald-300 text-xs font-bold'
+        : 'py-2 rounded-xl border border-slate-700 bg-slate-800/50 text-slate-400 text-xs font-bold';
+      el.themeAmber.className = !isEmerald
+        ? 'py-2 rounded-xl border border-amber-400 bg-amber-950/60 text-amber-300 text-xs font-bold'
+        : 'py-2 rounded-xl border border-slate-700 bg-slate-800/50 text-slate-400 text-xs font-bold';
+    }
+
+    el.btnSettings.addEventListener('click', () => {
+      unlockAudioContext();
+      el.inputCallsign.value = state.callsign;
+      el.chkRogerBeep.checked = state.settings.rogerBeep;
+      el.selectTot.value = String(state.settings.totSeconds);
+      el.inputCustomFirebase.value = state.customFirebaseConfig ? JSON.stringify(state.customFirebaseConfig) : '';
+      el.rangeVolume.value = Math.round(state.settings.volume * 100);
+      el.txtVolumeVal.textContent = `${el.rangeVolume.value}%`;
+      renderThemeButtons();
+      openModal(el.modalSettings);
+    });
+
+    el.btnSaveSettings.addEventListener('click', async () => {
+      const newName = el.inputCallsign.value.trim();
+      if (newName) state.callsign = newName.slice(0, 16);
+      state.settings.rogerBeep = el.chkRogerBeep.checked;
+      state.settings.totSeconds = Number(el.selectTot.value);
+      state.settings.volume = Number(el.rangeVolume.value) / 100;
+      if (masterGainNode) masterGainNode.gain.value = state.settings.volume;
+
+      const rawFb = el.inputCustomFirebase.value.trim();
+      if (rawFb) {
+        try {
+          state.customFirebaseConfig = JSON.parse(rawFb);
+          addLog('Đã cập nhật cấu hình Firebase riêng.', 'OK');
+        } catch (e) {
+          showToast('Mã JSON Firebase không hợp lệ!', 'error');
+          return;
+        }
+      } else {
+        state.customFirebaseConfig = null;
+      }
+
+      closeModal(el.modalSettings);
+      updateUI();
+      showToast('Đã lưu cài đặt bộ đàm!', 'success');
+    });
+
+    // Modal Mã Kênh Riêng & Sao chép link
+    el.btnPrivateCh.addEventListener('click', () => {
+      unlockAudioContext();
+      el.inputPrivateCh.value = state.privateChannel || '';
+      openModal(el.modalPrivateCh);
+    });
+
+    el.btnApplyPrivateCh.addEventListener('click', async () => {
+      const clean = sanitizeChannelCode(el.inputPrivateCh.value);
+      if (!clean) {
+        showToast('Vui lòng nhập mã kênh hợp lệ (chữ và số)!', 'warn');
+        return;
+      }
+      state.privateChannel = clean;
+      closeModal(el.modalPrivateCh);
+      updateUI();
+      if (state.poweredOn && !state.testMicMode) await joinCurrentChannel();
+      showToast(`Đã chuyển sang mã kênh riêng: ${clean}`, 'success');
+    });
+
+    el.btnResetPublicCh.addEventListener('click', async () => {
+      state.privateChannel = '';
+      closeModal(el.modalPrivateCh);
+      updateUI();
+      if (state.poweredOn && !state.testMicMode) await joinCurrentChannel();
+      showToast(`Đã quay về kênh ${CHANNELS[state.channelIndex].label}`, 'info');
+    });
+
+    el.btnCopyChannelLink.addEventListener('click', () => {
+      const chInfo = getCurrentChannelInfo();
+      const url = new URL(window.location.href);
+      url.searchParams.set('ch', chInfo.id);
+      const shareUrl = url.toString();
+
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(`Đã sao chép link mời kênh ${chInfo.id}!`, 'success');
+      } catch (e) {
+        showToast(`Mã kênh hiện tại: ${chInfo.id}`, 'info');
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    // Modal Danh sách máy trực tuyến
+    el.btnMembers.addEventListener('click', () => {
+      el.membersList.innerHTML = '';
+      if (!state.poweredOn) {
+        el.membersList.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">Hãy bật máy để xem danh sách thiết bị trên kênh.</div>';
+      } else if (state.testMicMode) {
+        el.membersList.innerHTML = `<div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between"><span class="text-sm font-bold text-white">${state.callsign} (Bạn)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-900 text-emerald-300">TEST MIC</span></div>`;
+      } else {
+        state.members.forEach(m => {
+          const isMe = currentUser && m.userId === currentUser.uid;
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-between';
+          div.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span class="text-sm font-bold text-white">${m.name}${isMe ? ' (Bạn)' : ''}</span>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-700 text-emerald-300">TRỰC TUYẾN</span>
+          `;
+          el.membersList.appendChild(div);
+        });
+      }
+      openModal(el.modalMembers);
+    });
+
+    el.btnHelp.addEventListener('click', () => openModal(el.modalHelp));
+
+    // Khởi chạy ban đầu
+    loadChannelFromUrl();
+    updateUI();
+</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
