@@ -850,7 +850,42 @@
         isPrivate: false
       };
     }
+const STORAGE_KEY = 'bodam_vn_config_v1';
 
+    function saveSavedConfig() {
+      try {
+        const data = {
+          channelIndex: state.channelIndex,
+          privateChannel: state.privateChannel,
+          callsign: state.callsign,
+          settings: state.settings,
+          customFirebaseConfig: state.customFirebaseConfig
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+    function loadSavedConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.channelIndex === 'number' && data.channelIndex >= 0 && data.channelIndex < CHANNELS.length) {
+          state.channelIndex = data.channelIndex;
+        }
+        if (typeof data.privateChannel === 'string') {
+          state.privateChannel = data.privateChannel;
+        }
+        if (typeof data.callsign === 'string' && data.callsign.trim()) {
+          state.callsign = data.callsign.trim().slice(0, 16);
+        }
+        if (data.settings && typeof data.settings === 'object') {
+          state.settings = { ...state.settings, ...data.settings };
+        }
+        if (data.customFirebaseConfig) {
+          state.customFirebaseConfig = data.customFirebaseConfig;
+        }
+      } catch (e) {}
+    }
     function loadChannelFromUrl() {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -1811,6 +1846,7 @@
       playKeyBeep(950, 0.04);
       state.privateChannel = '';
       state.channelIndex = (state.channelIndex + delta + CHANNELS.length) % CHANNELS.length;
+      saveSavedConfig();
       updateUI();
       if (state.poweredOn && !state.testMicMode) {
         await joinCurrentChannel();
@@ -1949,7 +1985,7 @@
       } else {
         state.customFirebaseConfig = null;
       }
-
+saveSavedConfig();
       closeModal(el.modalSettings);
       updateUI();
       showToast('Đã lưu cài đặt bộ đàm!', 'success');
@@ -1969,6 +2005,7 @@
         return;
       }
       state.privateChannel = clean;
+      saveSavedConfig();
       closeModal(el.modalPrivateCh);
       updateUI();
       if (state.poweredOn && !state.testMicMode) await joinCurrentChannel();
@@ -1977,6 +2014,7 @@
 
     el.btnResetPublicCh.addEventListener('click', async () => {
       state.privateChannel = '';
+      saveSavedConfig();
       closeModal(el.modalPrivateCh);
       updateUI();
       if (state.poweredOn && !state.testMicMode) await joinCurrentChannel();
@@ -2031,6 +2069,7 @@
     el.btnHelp.addEventListener('click', () => openModal(el.modalHelp));
 
     // Khởi chạy ban đầu
+    loadSavedConfig();
     loadChannelFromUrl();
     updateUI();
 </script>
